@@ -1,0 +1,34 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pc-dqd"
+version = "0.1.0"
+description = "Runs the OHDSI Data Quality Dashboard with the PROTECT-CHILD custom rules on a cohort, and reviews the latest run at each hospital"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+  "vantage6-algorithm-tools>=5.0.3,<5.1",  # the version in algorithm-ohdsi-base:5.0
+  "pandas",
+  "pyarrow",
+]
+authors = [{ name = "Unai Zulaika Zurimendi" }]
+license = { text = "MIT" }
+
+[project.optional-dependencies]
+# Only the image installs these: they need its R. The rpy2 that loads against the
+# R 4.2 of algorithm-ohdsi-base (the same pins as the cohort builder).
+r = [
+  "rpy2==3.6.6",
+  "rpy2-rinterface==3.6.5",
+  "rpy2-robjects==3.6.4",
+  "ohdsi-common>=0.4.1,<0.5.0",
+  "ohdsi-database-connector>=0.4.1,<0.5.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["pc_dqd"]
+
+[dependency-groups]
+dev = ["pytest"]

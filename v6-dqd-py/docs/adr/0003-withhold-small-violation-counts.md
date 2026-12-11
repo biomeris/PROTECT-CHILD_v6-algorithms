@@ -1,0 +1,3 @@
+# Withhold counts below each hospital's minimum
+
+On a small cohort, a count such as "3 records with a transplant date in the future" can point at specific patients. Any count from 1 to one below the node minimum (5 by default, set by each hospital in `DQD_MINIMUM_COUNT`, as in pc-cohort-builder) never leaves the node: the number of violating records, the number of records checked (denominator) and the number of patients in the cohort snapshot. The result says only that the count is below the minimum, and a percentage is withheld whenever either of its counts is, since it would reveal them. Zero is shared. The check status (passed or failed) is still reported, because knowing that a rule failed is what the clinician needs.
