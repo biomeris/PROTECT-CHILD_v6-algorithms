@@ -1,0 +1,116 @@
+{
+  "name": "pc-dqd",
+  "description": "Runs the OHDSI Data Quality Dashboard with the PROTECT-CHILD custom rules on one cohort at each hospital, keeps every run in the session as its history, and reviews the latest run of a cohort at each hospital side by side without running the checks again. Counts below a hospital's minimum are withheld.",
+  "image": "ghcr.io/unai-zulaika/v6-dqd-py",
+  "vantage6_version": "5.0",
+  "code_url": "https://github.com/biomeris/PROTECT-CHILD_v6-algorithms/tree/main/v6-dqd-py",
+  "documentation_url": "https://github.com/biomeris/PROTECT-CHILD_v6-algorithms/blob/main/v6-dqd-py/README.md",
+  "partitioning": "horizontal",
+  "functions": [
+    {
+      "name": "run_dqd",
+      "display_name": "Run the data quality checks",
+      "standalone": true,
+      "description": "Run the DQD checks and the PROTECT-CHILD custom rules on one cohort in this hospital's OMOP database, and leave the run in the session. Name the dataframe after the cohort and the date, such as dqd_c55_20260301.",
+      "step_type": "data_extraction",
+      "ui_visualizations": [],
+      "arguments": [
+        {
+          "name": "cohort_id",
+          "display_name": "Cohort id",
+          "description": "The cohort to check, as the cohort builder generated it in results.cohort. It is passed to the DQD as cohortDefinitionId.",
+          "type": "integer",
+          "has_default_value": false,
+          "is_frontend_only": false
+        },
+        {
+          "name": "cohort_name",
+          "display_name": "Cohort name",
+          "description": "The cohort's name, kept with the run so the history shows which cohort it checked.",
+          "type": "string",
+          "has_default_value": false,
+          "is_frontend_only": false
+        }
+      ],
+      "databases": [
+        {
+          "name": "omop",
+          "description": "The hospital's OMOP CDM database. Its env settings must give DBMS, USER, PASSWORD, CDM_DATABASE, CDM_SCHEMA and RESULTS_SCHEMA, Its cdm_source table must have a row; the CDM version is read from it unless CDM_VERSION is set."
+        }
+      ]
+    },
+    {
+      "name": "review",
+      "display_name": "Review data quality",
+      "standalone": true,
+      "description": "Show the latest DQD run of a cohort at each hospital side by side, from the runs kept in the session.",
+      "step_type": "central_compute",
+      "ui_visualizations": [
+        {
+          "name": "Summary",
+          "description": "Which hospitals the review has results from, or why some could not take part",
+          "type": "table",
+          "schema": {
+            "location": [
+              "status"
+            ],
+            "columns": [
+              "outcome",
+              "message"
+            ]
+          }
+        },
+        {
+          "name": "Checks by hospital",
+          "description": "The status of each check at each hospital",
+          "type": "table",
+          "schema": {
+            "location": [
+              "comparison"
+            ]
+          }
+        },
+        {
+          "name": "Runs",
+          "description": "The DQD run each hospital's results come from, with its date and the cohort's patients",
+          "type": "table",
+          "schema": {
+            "location": [
+              "hospitals"
+            ]
+          }
+        }
+      ],
+      "arguments": [
+        {
+          "name": "cohort_id",
+          "display_name": "Cohort id",
+          "description": "The cohort to review.",
+          "type": "integer",
+          "has_default_value": false,
+          "is_frontend_only": false
+        }
+      ],
+      "databases": []
+    },
+    {
+      "name": "review_node",
+      "display_name": "Latest run at a hospital",
+      "standalone": true,
+      "description": "The latest DQD run of a cohort at this hospital, with counts below the hospital's minimum withheld.",
+      "step_type": "federated_compute",
+      "ui_visualizations": [],
+      "arguments": [
+        {
+          "name": "cohort_id",
+          "display_name": "Cohort id",
+          "description": "The cohort to review.",
+          "type": "integer",
+          "has_default_value": false,
+          "is_frontend_only": false
+        }
+      ],
+      "databases": []
+    }
+  ]
+}
