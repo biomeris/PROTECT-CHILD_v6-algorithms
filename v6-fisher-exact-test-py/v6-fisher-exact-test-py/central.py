@@ -9,6 +9,8 @@ encryption if that is enabled).
 import pandas as pd
 import json
 from scipy.stats import fisher_exact
+from scipy.stats.contingency import odds_ratio
+import numpy as np
 from typing import Any, Literal
 
 from vantage6.algorithm.tools.util import info
@@ -25,6 +27,7 @@ def compute_fisher_exact_test(
     outcome_column: str,
     organizations_to_include: list[int] | None = None,
     alternative: Literal["two-sided", "less", "greater"] = "two-sided",
+    confidence_level: float = 0.95,
 ) -> Any:
     """
     Compute Fisher's exact test on a contingency table built from the specified
@@ -47,6 +50,9 @@ def compute_fisher_exact_test(
         all available organizations are included.
     alternative : {"two-sided", "less", "greater"}, default="two-sided"
         Defines the alternative hypothesis for 2×2 contingency tables.
+    confidence_level : float, default=0.95
+        Confidence level used to compute the exact confidence interval
+        for the conditional odds ratio. Must be between 0 and 1.
 
     Returns
     -------
@@ -66,6 +72,11 @@ def compute_fisher_exact_test(
         raise ValueError(
             f"Invalid alternative: {alternative}. "
             f"Allowed values are: {', '.join(alternative_allowed)}"
+        )
+
+    if not 0 < confidence_level < 1:
+        raise ValueError(
+            "Invalid confidence_level: must be between 0 and 1 (exclusive)."
         )
 
     # If organization_to_include is None, get all organizations
@@ -159,14 +170,30 @@ def compute_fisher_exact_test(
     ]
 
     info("Running Fisher's exact test")
-    oddsratio, p_value = fisher_exact(contingency_table, alternative=alternative)
+    # Compute Fisher's exact test p-value
+    _, p_value = fisher_exact(contingency_table, alternative=alternative)
+
+    # Compute conditional odds ratio and exact confidence interval
+    or_result = odds_ratio(contingency_table, kind="conditional")
+
+    oddsratio = or_result.statistic
+
+    ci = or_result.confidence_interval(
+        confidence_level=confidence_level, alternative=alternative
+    )
 
     contingency_table_output = aggregated_table.loc[groups, outcomes].reset_index(
         names="group"
     )
 
     fisher_results = {
-        "fisher": {"odds ratio": float(oddsratio), "P-value": float(p_value)},
+        "fisher": {
+            "odds ratio": float(oddsratio),
+            "P-value": float(p_value),
+            "CI lower": float(ci.low) if np.isfinite(ci.low) else None,
+            "CI upper": float(ci.high) if np.isfinite(ci.high) else None,
+            "Confidence level": confidence_level,
+        },
         "contingency_table": contingency_table_output.to_dict(orient="records"),
         "group_values": groups,
         "outcome_values": outcomes,
