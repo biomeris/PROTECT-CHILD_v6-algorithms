@@ -12,7 +12,7 @@ dependencies = [
   "vantage6-algorithm-tools>=5.0.0a43",
   "pandas",
   "numpy",
-  "scipy"
+  "scipy>=1.11"
 ]
 authors = [
     # TODO add authors

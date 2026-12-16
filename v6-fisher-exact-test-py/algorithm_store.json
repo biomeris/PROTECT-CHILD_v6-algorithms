@@ -9,14 +9,14 @@
   "functions": [
     {
       "name": "compute_fisher_exact_test",
-      "display_name": "Fisher's exact test",
+      "display_name": "Fisher's exact test (one or more outcomes)",
       "standalone": true,
-      "description": "Run the Fisher's exact test and obtain results combined for all nodes",
+      "description": "Run an independent Fisher's exact test for each outcome and obtain results combined for all nodes",
       "step_type": "central_compute",
       "ui_visualizations": [
         {
           "type": "table",
-          "description": "Odds ratio and p-value from Fisher's exact test",
+          "description": "Odds ratio and p-value from Fisher's exact test, one row per outcome",
           "name": "Fisher's exact test results",
           "schema": {
             "location": ["fisher"],
@@ -42,8 +42,8 @@
         {
           "name": "outcome_column",
           "display_name": "Outcome column",
-          "description": "The column containing the binary outcome variable used to compute event counts.",
-          "type": "column",
+          "description": "The columns containing the binary outcome variables. An independent test is run for each of them.",
+          "type": "column_list",
           "has_default_value": false,
           "is_frontend_only": false
         },
@@ -55,6 +55,24 @@
           "has_default_value": true,
           "is_frontend_only": false,
           "default_value": "two-sided"
+        },
+        {
+          "name": "confidence_level",
+          "display_name": "Confidence level",
+          "description": "Confidence level of the confidence interval of the odds ratio, between 0 and 1. Default: 0.95.",
+          "type": "float",
+          "has_default_value": true,
+          "is_frontend_only": false,
+          "default_value": 0.95
+        },
+        {
+          "name": "apply_bh_correction",
+          "display_name": "Apply Benjamini-Hochberg correction",
+          "description": "Whether to add a column with the p-values corrected for multiple testing (Benjamini-Hochberg). Default: false.",
+          "type": "boolean",
+          "has_default_value": true,
+          "is_frontend_only": false,
+          "default_value": false
         },
         {
           "name": "organizations_to_include",

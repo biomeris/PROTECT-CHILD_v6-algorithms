@@ -1,12 +1,3 @@
-"""
-This file contains all federated algorithm functions, that are normally executed
-on all nodes for which the algorithm is executed.
-
-The results in a return statement are sent to the vantage6 server (after
-encryption if that is enabled). From there, they are sent to the federated task
-or directly to the user (if they requested federated results).
-"""
-
 import pandas as pd
 from typing import Any
 
@@ -14,67 +5,25 @@ from vantage6.algorithm.tools.util import info, get_env_var
 from vantage6.algorithm.decorator.action import federated
 from vantage6.algorithm.decorator.data import dataframe
 from vantage6.algorithm.tools.exceptions import InputError
-from .globals import FISHER_MINIMUM_NUMBER_OF_RECORDS
-
-
-@federated
-@dataframe(1)
-def get_unique_values(df: pd.DataFrame, group_column, outcome_column) -> Any:
-    """
-    Retrieve the unique non-missing values for the specified group and outcome
-    columns at the local node.
-
-    This function is intended to be used as a first step in a federated workflow,
-    where each node reports the categories observed locally. The central server
-    can then aggregate these values to determine the global category set before
-    computing a consistent contingency table across nodes.
-
-    Parameters
-    ----------
-    df : pd.DataFrame
-        The data for the data station
-    group_column :
-        The column defining the two groups whose outcome distributions are compared.
-    outcome_column :
-        The column containing the binary outcome variable used to compute event counts.
-
-    Returns
-    -------
-    dict
-        A dictionary containing:
-        - "group_values": list of unique non-null values in the group column
-        - "outcome_values": list of unique non-null values in the outcome column
-    """
-
-    # Check that columns exist
-    info("Checking that columns exist...")
-    if group_column not in df.columns:
-        raise InputError(f"Column '{group_column}' not found in DataFrame.")
-
-    if outcome_column not in df.columns:
-        raise InputError(f"Column '{outcome_column}' not found in DataFrame.")
-
-    # Check that group_column and outcome_column are different
-    if group_column == outcome_column:
-        raise InputError("group_column and outcome_column must be different.")
-
-    info("Extracting unique non-null values from columns...")
-    group_values = df[group_column].dropna().unique().tolist()
-    outcome_values = df[outcome_column].dropna().unique().tolist()
-
-    info("Returning results!")
-    return {"group_values": group_values, "outcome_values": outcome_values}
+from .globals import FISHER_MINIMUM_CELL_COUNT, FISHER_MINIMUM_NUMBER_OF_RECORDS
 
 
 @federated
 @dataframe(1)
 def compute_local_contingency_table(
-    df: pd.DataFrame, group_column, outcome_column, group_values, outcome_values
+    df: pd.DataFrame, group_column, outcome_columns: list[str]
 ) -> Any:
     """
-    The function computes the local counts for each combination of group and binary
-    outcome, forming a 2×2 contingency table. The aggregated counts are then sent to
-    the central server to perform the global Fisher’s exact test.
+    Compute the local contingency table of the group column against each of the
+    outcome columns.
+
+    Each node reports the categories it observes together with the counts, so that
+    the central function can align and sum the tables without a separate round to
+    discover the categories.
+
+    A column with more than 2 distinct values is never shared: its values are not
+    needed, as Fisher's exact test cannot be computed, and might be identifying.
+    Neither is a table with a cell count between 1 and the minimum cell count.
 
     Parameters
     ----------
@@ -82,19 +31,18 @@ def compute_local_contingency_table(
         The data for the data station
     group_column :
         The column defining the two groups whose outcome distributions are compared.
-    outcome_column :
-        The column containing the binary outcome variable used to compute event counts.
-    group_values : list
-        Global list of group categories (provided by central step).
-    outcome_values : list
-        Global list of outcome categories (provided by central step).
+    outcome_columns : list[str]
+        The columns containing the binary outcome variables.
 
 
     Returns
     -------
-    pd.DataFrame
-        The contingency table containing the counts of observations for each combination
-        of the group and binary outcome variables.
+    A dictionary containing:
+        - "group_values": unique non-null values in the group column
+        - "outcomes": for each outcome column, either
+          {"outcome_values": [...], "counts": [[...], ...]}, with one row of counts
+          per group value and one column per outcome value, or {"error": "..."} if
+          that outcome cannot be computed at this node
     """
 
     info("Checking number of records in the DataFrame.")
@@ -110,13 +58,43 @@ def compute_local_contingency_table(
             f"{MINIMUM_NUMBER_OF_RECORDS}."
         )
 
-    info("Calculating local contingency table.")
-    df = df[[group_column, outcome_column]].dropna()
-
-    contingency_table_df = pd.crosstab(df[group_column], df[outcome_column])
-    contingency_table_df = contingency_table_df.reindex(
-        index=group_values, columns=outcome_values, fill_value=0
+    minimum_cell_count = get_env_var(
+        "FISHER_MINIMUM_CELL_COUNT", FISHER_MINIMUM_CELL_COUNT, as_type="int"
     )
 
+    # Without a valid group column none of the tests can be computed
+    if group_column not in df.columns:
+        raise InputError(f"Column '{group_column}' not found in DataFrame.")
+    group_values = df[group_column].dropna().unique().tolist()
+    if len(group_values) > 2:
+        raise InputError(f"Column '{group_column}' has more than 2 distinct values.")
+
+    info(f"Calculating {len(outcome_columns)} local contingency table(s).")
+    group_masks = [df[group_column] == value for value in group_values]
+    outcomes = {}
+    for column in outcome_columns:
+        if column not in df.columns:
+            outcomes[column] = {"error": "column not found"}
+            continue
+
+        outcome_values = df[column].dropna().unique().tolist()
+        if len(outcome_values) > 2:
+            outcomes[column] = {"error": "more than 2 distinct values"}
+            continue
+
+        # Missing values never match, so incomplete records are not counted
+        outcome_masks = [df[column] == value for value in outcome_values]
+        counts = [
+            [int((group & outcome).sum()) for outcome in outcome_masks]
+            for group in group_masks
+        ]
+        if any(0 < count < minimum_cell_count for row in counts for count in row):
+            outcomes[column] = {
+                "error": f"nonzero cell count below the minimum of {minimum_cell_count}"
+            }
+            continue
+
+        outcomes[column] = {"outcome_values": outcome_values, "counts": counts}
+
     info("Returning results!")
-    return contingency_table_df.to_json(orient="split")
+    return {"group_values": group_values, "outcomes": outcomes}

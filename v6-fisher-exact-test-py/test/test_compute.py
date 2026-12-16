@@ -48,13 +48,14 @@ organizations = client.organization.list()
 print(organizations)
 org_ids = [organization["id"] for organization in organizations]
 
-group_column = "Gender"
-outcome_column = "Outcome"
+GROUP_COLUMN = "Gender"
+REGULAR_OUTCOMES = ["Outcome", "Complication", "Infection"]
+ALL_OUTCOMES = REGULAR_OUTCOMES + ["Rejection", "RareEvent", "Severity"]
 
 # Run the central method on 1 node and get the results
 central_task = client.task.create(
     method="compute_fisher_exact_test",
-    arguments={"group_column": group_column, "outcome_column": outcome_column},
+    arguments={"group_column": GROUP_COLUMN, "outcome_columns": ALL_OUTCOMES},
     organizations=[org_ids[0]],
     databases=[{"type": "dataframe", "dataframe_id": network.hq.dataframes[0]["id"]}],
 )
