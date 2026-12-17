@@ -1,0 +1,105 @@
+{
+  "name": "Fisher's exact test (two cohorts)",
+  "image": "biomerisdocker/fisher-multi-cohort",
+  "vantage6_version": "5.0",
+  "code_url": "https://github.com/biomeris/PROTECT-CHILD_v6-algorithms/tree/main/v6-fisher-multi-cohort-py",
+  "documentation_url": "",
+  "partitioning": "horizontal",
+  "description": "Fisher's exact test to evaluate whether the distribution of one or more binary outcomes differs significantly between two cohorts",
+  "functions": [
+    {
+      "name": "fisher_exact_central",
+      "display_name": "Fisher's exact test (two cohorts)",
+      "standalone": true,
+      "description": "Compare two cohorts with an independent Fisher's exact test for each outcome and obtain results combined for all nodes",
+      "step_type": "central_compute",
+      "ui_visualizations": [
+        {
+          "type": "table",
+          "description": "Odds ratio and p-value from Fisher's exact test, one row per outcome",
+          "name": "Fisher's exact test results",
+          "schema": {
+            "location": [
+              "fisher"
+            ],
+            "columns": []
+          }
+        }
+      ],
+      "databases": [
+        {
+          "name": "Cohort 1",
+          "description": "First cohort, the reference of the odds ratio."
+        },
+        {
+          "name": "Cohort 2",
+          "description": "Second cohort, with the same columns as the first. A patient must not be in both cohorts."
+        }
+      ],
+      "arguments": [
+        {
+          "name": "outcome_columns",
+          "display_name": "Outcome columns",
+          "description": "The columns containing the binary outcome variables. An independent test is run for each of them.",
+          "type": "column_list",
+          "has_default_value": false,
+          "is_frontend_only": false
+        },
+        {
+          "name": "alternative",
+          "display_name": "Alternative",
+          "description": "Alternative hypothesis ('two-sided', 'less', or 'greater'). Default: 'two-sided'.",
+          "type": "string",
+          "has_default_value": true,
+          "is_frontend_only": false,
+          "default_value": "two-sided"
+        },
+        {
+          "name": "confidence_level",
+          "display_name": "Confidence level",
+          "description": "Confidence level of the confidence interval of the odds ratio, between 0 and 1. Default: 0.95.",
+          "type": "float",
+          "has_default_value": true,
+          "is_frontend_only": false,
+          "default_value": 0.95
+        },
+        {
+          "name": "apply_bh_correction",
+          "display_name": "Apply Benjamini-Hochberg correction",
+          "description": "Whether to add a column with the p-values corrected for multiple testing (Benjamini-Hochberg). Default: false.",
+          "type": "boolean",
+          "has_default_value": true,
+          "is_frontend_only": false,
+          "default_value": false
+        },
+        {
+          "name": "cohort_1_name",
+          "display_name": "Name of cohort 1",
+          "description": "Label of the first cohort in the results. Default: 'cohort_1'.",
+          "type": "string",
+          "has_default_value": true,
+          "is_frontend_only": false,
+          "default_value": "cohort_1"
+        },
+        {
+          "name": "cohort_2_name",
+          "display_name": "Name of cohort 2",
+          "description": "Label of the second cohort in the results. Default: 'cohort_2'.",
+          "type": "string",
+          "has_default_value": true,
+          "is_frontend_only": false,
+          "default_value": "cohort_2"
+        },
+        {
+          "name": "organizations_to_include",
+          "display_name": "Organizations to include",
+          "description": "The organizations to include in the task. If not given, all organizations in the collaboration are included.",
+          "type": "organization_list",
+          "has_default_value": true,
+          "is_frontend_only": false,
+          "default_value": null
+        }
+      ]
+    }
+  ]
+}
