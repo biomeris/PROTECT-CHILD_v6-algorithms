@@ -12,13 +12,20 @@ algorithm_description: Fisher's exact test to evaluate whether the distribution 
 algorithm_name: v6-fisher-multi-cohort-py
 author: V.Ramella
 central_args:
-- arg1
+- outcome_columns
+- organizations_to_include
+- alternative
+- confidence_level
+- apply_bh_correction
+- cohort_1_name
+- cohort_2_name
 central_function_name: fisher_exact_central
 copyright: Biomeris,2026
 federated_args:
-- arg1
+- group_column
+- outcome_columns
 federated_function_data: true
-federated_function_name: fisher_exact_federated
+federated_function_name: compute_local_contingency_table
 federated_function_number_databases: 2
 has_central_function: true
 has_data_extraction: false
