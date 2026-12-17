@@ -1,6 +1,6 @@
 {
   "name": "Fisher's exact test",
-  "image": "biomerisdocker/v6-fisher-exact-test-py",
+  "image": "biomerisdocker/fisher-exact-test",
   "vantage6_version": "5.0",
   "code_url": "https://github.com/biomeris/PROTECT-CHILD_v6-algorithms/tree/main/v6-fisher-exact-test-py",
   "documentation_url": "",
@@ -40,7 +40,7 @@
           "is_frontend_only": false
         },
         {
-          "name": "outcome_column",
+          "name": "outcome_columns",
           "display_name": "Outcome column",
           "description": "The columns containing the binary outcome variables. An independent test is run for each of them.",
           "type": "column_list",
@@ -68,7 +68,7 @@
         {
           "name": "apply_bh_correction",
           "display_name": "Apply Benjamini-Hochberg correction",
-          "description": "Whether to add a column with the p-values corrected for multiple testing (Benjamini-Hochberg). Default: false.",
+          "description": "Whether to add a column with the p-values corrected for multiple testing (Benjamini-Hochberg).",
           "type": "boolean",
           "has_default_value": true,
           "is_frontend_only": false,
